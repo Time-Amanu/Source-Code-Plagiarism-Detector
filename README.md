@@ -1,32 +1,109 @@
-# CodeGuard — Source Code Plagiarism Detector & Structural Diff Engine (Title 3)
+<div align="center">
 
-A presentation-ready DSA project implementing multi-file code normalization, K-gram rolling hash similarity scoring, Pointer Sort, Binary Search, LCS side-by-side visual diffing, and a Two-Stack Undo/Redo revision history.
+# CodeGuard
+
+**Source Code Plagiarism Detector & Structural Diff Engine**
+
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
+![Dependencies](https://img.shields.io/badge/Dependencies-Zero%20(Stdlib)-10B981?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-7%2F7%20Passing-22C55E?style=flat-square)
+
+A lightweight, dependency-free code similarity analyzer and side-by-side diff inspector built around explicit Data Structures & Algorithms implementations.
+
+</div>
+
+---
+
+## Overview
+
+**CodeGuard** scans multi-file source codebases (Python, C++, Java), normalizes syntax to strip away superficial edits, and flags structural plagiarism—even when comments are removed, variables are renamed, or functions are reordered.
+
+It ships with a local web dashboard featuring **Split & Unified diff views**, **Raw vs. Normalized token inspection**, **instant author/file filtering**, and an **interactive Undo/Redo revision timeline**.
+
+---
+
+## Key Features
+
+- **Code Normalization & Canonicalization** (`dsa/tokenizer.py`)
+  - Strips `#`, `//`, and `/* ... */` comments while preserving string literals.
+  - Normalizes whitespace and maps user-defined identifiers per function scope (`VAR_1`, `VAR_2`, ...) so renamed variables produce identical token streams.
+- **K-Gram Rolling Hash & Structural Scoring** (`dsa/hashing.py`)
+  - Uses Rabin-Karp polynomial rolling hashes over normalized token windows, sorted via Merge Sort and queried with Binary Search.
+  - Combines K-gram fingerprint Jaccard similarity, order-invariant line-block matching, and token-frequency cosine similarity to catch reordered functions.
+- **Line-by-Line Visual Diff** (`dsa/diff_engine.py`)
+  - Bottom-up **Longest Common Subsequence (LCS)** dynamic programming engine producing `equal`, `insert`, `delete`, and `replace` alignments for both Split and Unified views.
+- **Pointer Sort & Binary Search** (`dsa/sorting_search.py`)
+  - **Pointer Sort (Index-Based Merge Sort)** ranks comparison reports by similarity percentage, shared lines, or timestamp without copying file buffers in memory.
+  - **Binary Search** performs $O(\log n)$ lookups on sorted author lists and token fingerprint arrays.
+- **Revision History & Undo/Redo Stack** (`dsa/history_stack.py`)
+  - **Two-Stack** snapshot manager lets users edit code live, push snapshots, and step backward (`Undo`) or forward (`Redo`) while similarity scores and diffs recalculate in real time.
+
+---
 
 ## Quick Start
 
 ```bash
+# 1. Clone the repository
+git clone https://github.com/Time-Amanu/Source-Code-Plagiarism-Detector.git
+cd Source-Code-Plagiarism-Detector
+
+# 2. Launch the server and open the dashboard
 python app.py
 ```
 
-The server starts at `http://127.0.0.1:8000` and opens the dashboard in your default browser.
+The app runs locally at **`http://127.0.0.1:8000`** with zero external packages required.
 
-Run unit tests:
+### Run Unit Tests
+
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Architecture & Data Structures (Presentation Talking Points)
+---
 
-1. **Multi-File Codebase Normalization (`dsa/tokenizer.py`)**
-   - Strips single-line (`#`, `//`) and block (`/* ... */`) comments while preserving string literals.
-   - Canonicalizes user-defined identifiers (`VAR_1`, `VAR_2`, ...) so renamed variables still match.
-2. **Exact & Structural Similarity Scoring (`dsa/hashing.py`)**
-   - **Rabin-Karp K-Gram Rolling Hash** over normalized token windows + **Merge Sort** + **Binary Search** on sorted fingerprint arrays.
-   - Combines k-gram fingerprint Jaccard, normalized line-block overlap, and token-frequency cosine similarity so reordered functions are still flagged.
-3. **Line-by-Line Visual Diff (`dsa/diff_engine.py`)**
-   - **Longest Common Subsequence (LCS) Dynamic Programming** producing side-by-side `equal`, `insert`, `delete`, and `replace` rows.
-4. **Suspicious Submission Ranking & Filtering (`dsa/sorting_search.py`)**
-   - **Pointer Sort (Index-Based Merge Sort)**: Sorts lightweight integer indices into comparison reports by similarity %, overlapping lines, or timestamp without copying file buffers.
-   - **Binary Search**: $O(\log n)$ lookup on sorted Student IDs and sorted token hash arrays.
-5. **Revision History & Undo Stack (`dsa/history_stack.py`)**
-   - **Two-Stack Undo/Redo**: Tracks sequential edit snapshots so you can step backward/forward and watch similarity scores and diffs update live.
+## Data Structures & Complexity
+
+| Component | Algorithm / Data Structure | Time Complexity | File |
+|---|---|---|---|
+| Normalization | Lexical Scanner + Scope Hash Map | $O(L)$ per file | [`dsa/tokenizer.py`](dsa/tokenizer.py) |
+| Fingerprinting | Rabin-Karp K-Gram Rolling Hash | $O(T)$ per file | [`dsa/hashing.py`](dsa/hashing.py) |
+| Report Ranking | Pointer Sort (Index Merge Sort) | $O(P \log P)$ | [`dsa/sorting_search.py`](dsa/sorting_search.py) |
+| Exact Lookup | Binary Search (IDs & Hash Arrays) | $O(\log n)$ | [`dsa/sorting_search.py`](dsa/sorting_search.py) |
+| Visual Diff | LCS Dynamic Programming | $O(M \cdot N)$ lines | [`dsa/diff_engine.py`](dsa/diff_engine.py) |
+| Revision History | Two-Stack Undo / Redo | $O(1)$ per step | [`dsa/history_stack.py`](dsa/history_stack.py) |
+
+---
+
+## Project Structure
+
+```text
+├── app.py                        # Local HTTP server & JSON REST API
+├── dsa/
+│   ├── tokenizer.py              # Comment stripping & variable canonicalization
+│   ├── hashing.py                # K-gram rolling hash & structural similarity
+│   ├── sorting_search.py         # Pointer Sort & Binary Search
+│   ├── diff_engine.py            # LCS line-by-line diff generator
+│   ├── history_stack.py          # Two-stack Undo/Redo snapshot manager
+│   └── engine.py                 # Pairwise analysis coordinator
+├── sample_submissions/
+│   └── submissions.json          # Pre-loaded demo dataset (Python & C++)
+├── static/
+│   ├── index.html                # Dashboard UI
+│   ├── styles.css                # Light/Dark theme styles
+│   └── app.js                    # Interactive diff, filters, and revision stepper
+└── tests/
+    └── test_dsa.py               # Unit tests for all DSA modules
+```
+
+---
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/reports` | Ranked pairwise reports (`sort_by`, `order`, `q`, `min_sim`) |
+| `GET` | `/api/pair` | Side-by-side diff, metrics, and revision history for a pair |
+| `POST` | `/api/submissions` | Add and analyze a new source submission |
+| `POST` | `/api/revision/push` | Push an edited snapshot onto the pair's Undo stack |
+| `POST` | `/api/revision/step` | Step `undo` or `redo` in revision history |
+| `POST` | `/api/reset` | Reset workspace to the initial demo dataset |
