@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeGuard — Code Similarity &amp; Diff Inspector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 3h5v5" />
+          <path d="M8 3H3v5" />
+          <path d="M21 3l-7 7" />
+          <path d="M3 3l7 7" />
+          <path d="M16 21h5v-5" />
+          <path d="M8 21H3v-5" />
+          <path d="M21 21l-7-7" />
+          <path d="M3 21l7-7" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">CodeGuard</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub">Similarity &amp; Structural Diff</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btn-theme" class="btn btn-icon" title="Toggle Light / Dark theme" aria-label="Toggle theme">
+        <svg id="icon-sun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <svg id="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button id="btn-reset" class="btn btn-ghost">Reset</button>
+      <button id="btn-add-sub" class="btn btn-primary">+ New Submission</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Minimalist Unified Stat Bar -->
+    <section class="stat-bar" aria-label="Workspace overview">
+      <div class="stat-item">
+        <span class="stat-label">Files Indexed</span>
+        <span id="kpi-subs" class="stat-val">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Flagged (&ge;75%)</span>
+        <span id="kpi-high" class="stat-val stat-danger">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Average Match</span>
+        <span id="kpi-avg" class="stat-val">0%</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Scan Latency</span>
+        <span id="kpi-time" class="stat-val stat-muted">0 ms</span>
+      </div>
+    </section>
+
+    <!-- Main Split Workspace -->
+    <section class="workspace">
+      <!-- Left Sidebar: Comparison Pairs -->
+      <aside class="sidebar">
+        <div class="sidebar-controls">
+          <div class="search-field">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Filter by author or filename..."
+              autocomplete="off"
+            />
+            <span id="exact-hit-badge" class="hit-pill hidden">Exact match</span>
+          </div>
+
+          <div class="filter-bar">
+            <div class="tab-group" id="risk-filters">
+              <button class="tab-btn active" data-min="0">All</button>
+              <button class="tab-btn" data-min="75">High</button>
+              <button class="tab-btn" data-min="40">Moderate</button>
+            </div>
+            <select id="sort-select" aria-label="Sort pairs">
+              <option value="similarity:desc">Highest match</option>
+              <option value="similarity:asc">Lowest match</option>
+              <option value="lines:desc">Shared lines</option>
+              <option value="timestamp:desc">Most recent</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="pair-list" class="pair-list"></div>
+      </aside>
+
+      <!-- Right Main Panel: Diff & Revision Inspector -->
+      <section class="inspector">
+        <div id="inspector-empty" class="empty-state">
+          <div class="empty-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          </div>
+          <p class="empty-title">Select a comparison pair</p>
+          <p class="empty-desc">Choose any pair from the list to inspect structural similarity, line-by-line diffs, and edit history.</p>
+        </div>
+
+        <div id="inspector-content" class="hidden">
+          <div class="inspector-head">
+            <div class="inspector-title-block">
+              <div class="title-row">
+                <h1 id="detail-title">Comparison</h1>
+                <span id="detail-score-badge" class="status-pill">0%</span>
+              </div>
+              <p id="detail-subtitle" class="mono-sub"></p>
+            </div>
+
+            <div class="toolbar-toggles">
+              <div class="segmented" role="group" aria-label="Diff layout">
+                <button id="layout-split" class="seg-btn active" data-layout="split">Split</button>
+                <button id="layout-unified" class="seg-btn" data-layout="unified">Unified</button>
+              </div>
+              <div class="segmented" role="group" aria-label="Code mode">
+                <button id="mode-raw" class="seg-btn active" data-mode="raw">Raw Source</button>
+                <button id="mode-norm" class="seg-btn" data-mode="normalized">Normalized</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Analysis Metrics -->
+          <div class="analysis-strip">
+            <div class="analysis-cell">
+              <span class="a-label">K-Gram Match</span>
+              <span id="m-kgram" class="a-val">0%</span>
+            </div>
+            <div class="analysis-cell">
+              <span class="a-label">Structural</span>
+              <span id="m-struct" class="a-val">0%</span>
+            </div>
+            <div class="analysis-cell">
+              <span class="a-label">Shared Lines</span>
+              <span id="m-lines" class="a-val">0</span>
+            </div>
+            <div class="analysis-cell">
+              <span class="a-label">Diff Summary</span>
+              <span id="m-diff-stats" class="a-val mono-sm">0= / 0+ / 0-</span>
+            </div>
+          </div>
+
+          <!-- Revision History Bar -->
+          <div class="history-bar">
+            <div class="history-actions">
+              <button id="btn-undo" class="btn btn-sm btn-ghost" disabled>Undo</button>
+              <button id="btn-redo" class="btn btn-sm btn-ghost" disabled>Redo</button>
+              <button id="btn-edit-snap" class="btn btn-sm btn-subtle">Edit Snapshot</button>
+            </div>
+            <div id="timeline-pills" class="timeline-pills"></div>
+          </div>
+
+          <!-- Inline Snapshot Editor -->
+          <div id="editor-drawer" class="editor-drawer hidden">
+            <div class="editor-top">
+              <input id="snap-label" type="text" placeholder="Snapshot note (e.g. Renamed loop variable)" value="Refactor check" />
+              <div class="editor-actions">
+                <button id="btn-cancel-edit" class="btn btn-sm btn-ghost">Cancel</button>
+                <button id="btn-save-snap" class="btn btn-sm btn-primary">Save Snapshot</button>
+              </div>
+            </div>
+            <div class="editor-grid">
+              <div>
+                <label id="edit-left-label">Left File</label>
+                <textarea id="edit-left-code" rows="8"></textarea>
+              </div>
+              <div>
+                <label id="edit-right-label">Right File</label>
+                <textarea id="edit-right-code" rows="8"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Diff Viewport -->
+          <div class="diff-viewport">
+            <div id="diff-col-headers" class="diff-col-headers">
+              <div id="diff-left-header" class="diff-file-hdr">Left</div>
+              <div id="diff-right-header" class="diff-file-hdr">Right</div>
+            </div>
+            <div id="diff-rows" class="diff-rows"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- New Submission Modal -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 id="modal-title">Add Source Submission</h2>
+        <button id="btn-close-modal" class="btn btn-sm btn-ghost" aria-label="Close">&times;</button>
+      </div>
+      <form id="add-sub-form" class="modal-form">
+        <div class="form-row">
+          <div>
+            <label for="sub-author">Author Name</label>
+            <input id="sub-author" type="text" placeholder="e.g. Abebe Kebede" required />
+          </div>
+          <div>
+            <label for="sub-file">Filename</label>
+            <input id="sub-file" type="text" placeholder="e.g. solution.py" required />
+          </div>
+        </div>
+        <div>
+          <label for="sub-lang">Language</label>
+          <select id="sub-lang">
+            <option value="python">Python</option>
+            <option value="cpp">C++</option>
+            <option value="java">Java</option>
+          </select>
+        </div>
+        <div>
+          <label for="sub-code">Source Code</label>
+          <textarea id="sub-code" rows="9" placeholder="Paste source code here..." required></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-modal" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Analyze &amp; Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
